@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    background: #f7f4ed;
+    color: #17211d;
+  }
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100dvh;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+  ::selection {
+    background: #deece3;
+    color: #1e352a;
+  }
+}
+
+body {
+  background-color: #f7f4ed;
+  background-image:
+    radial-gradient(circle at 12% 7%, rgba(223, 139, 91, 0.1), transparent 28rem),
+    radial-gradient(circle at 90% 85%, rgba(63, 116, 88, 0.1), transparent 28rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
