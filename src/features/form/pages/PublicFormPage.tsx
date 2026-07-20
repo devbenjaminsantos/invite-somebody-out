@@ -39,6 +39,9 @@ function FormExperience({ form }: { form: PublicForm }) {
     return (
       <CompletionScreen
         name={session.respondentName}
+        syncStatus={session.syncStatus}
+        isSubmitting={session.isSubmitting}
+        onRetry={session.retrySync}
         onClear={session.clearCompletedProgress}
       />
     );
@@ -65,7 +68,6 @@ function FormExperience({ form }: { form: PublicForm }) {
           <FormProgress
             current={session.currentQuestionIndex + 1}
             total={session.totalQuestions}
-            sectionTitle={session.currentSection?.title ?? ''}
           />
           <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-8 sm:px-6 sm:py-12">
             <section
@@ -75,7 +77,7 @@ function FormExperience({ form }: { form: PublicForm }) {
               className="rounded-[2rem] border border-white/70 bg-white/75 px-5 py-7 shadow-card outline-none focus-visible:ring-4 focus-visible:ring-moss-500/20 sm:px-9 sm:py-10"
             >
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-apricot">
-                {session.currentSection?.eyebrow}
+                {session.respondentName || 'Sobre você'}
               </p>
               <h1
                 id="question-title"

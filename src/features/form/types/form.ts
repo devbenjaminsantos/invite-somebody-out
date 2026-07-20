@@ -49,6 +49,8 @@ export type PublicForm = {
   questions: Question[];
 };
 
+export type SubmissionSyncStatus = 'pending' | 'synced' | 'failed';
+
 export type LocalFormProgress = {
   version: number;
   formId: string;
@@ -58,6 +60,11 @@ export type LocalFormProgress = {
   startedAt: string;
   updatedAt: string;
   completed: boolean;
+  completedAt?: string;
+  submissionId: string;
+  syncStatus: SubmissionSyncStatus;
+  syncedAt?: string;
+  lastSyncError?: string;
 };
 
 export type FormSubmission = {
@@ -66,4 +73,5 @@ export type FormSubmission = {
   answers: Record<string, unknown>;
   startedAt: string;
   completedAt: string;
+  clientSubmissionId: string;
 };

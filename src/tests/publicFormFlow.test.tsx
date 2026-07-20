@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PublicFormPage } from '../features/form/pages/PublicFormPage';
 import {
   getProgressKey,
@@ -9,6 +9,7 @@ import {
   saveProgress,
 } from '../services/localProgressStorage';
 import type { LocalFormProgress } from '../features/form/types/form';
+import { responseRepository } from '../services/responseRepository';
 
 function renderDemo() {
   render(
@@ -22,7 +23,7 @@ function renderDemo() {
 
 function savedProgress(overrides: Partial<LocalFormProgress> = {}): LocalFormProgress {
   return {
-    version: 1,
+    version: 2,
     formId: 'demo',
     respondentName: 'Bia',
     currentQuestionIndex: 4,
@@ -36,11 +37,15 @@ function savedProgress(overrides: Partial<LocalFormProgress> = {}): LocalFormPro
     startedAt: '2026-01-01T10:00:00.000Z',
     updatedAt: '2026-01-01T10:05:00.000Z',
     completed: false,
+    submissionId: '22222222-2222-4222-8222-222222222222',
+    syncStatus: 'pending',
     ...overrides,
   };
 }
 
 describe('fluxo público do formulário', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('impede avanço sem resposta obrigatória e avança com resposta válida', async () => {
     const user = userEvent.setup();
     renderDemo();
@@ -102,5 +107,46 @@ describe('fluxo público do formulário', () => {
       await screen.findByRole('heading', { name: /obrigado, bia/i }),
     ).toBeInTheDocument();
     await waitFor(() => expect(loadProgress('demo')?.completed).toBe(true));
+    expect(loadProgress('demo')?.syncStatus).toBe('synced');
+  });
+
+  it('reenvia com o mesmo identificador após uma falha', async () => {
+    const submit = vi
+      .spyOn(responseRepository, 'submit')
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ id: 'response-id' });
+    const user = userEvent.setup();
+    saveProgress(
+      savedProgress({
+        currentQuestionIndex: 7,
+        answers: {
+          ...savedProgress().answers,
+          'most-myself': 'estou criando alguma coisa',
+          distance: '',
+        },
+      }),
+    );
+    renderDemo();
+    await user.click(
+      await screen.findByRole('button', { name: /continuar de onde parei/i }),
+    );
+    await user.click(await screen.findByLabelText(/uma noite tranquila/i));
+    await user.click(screen.getByRole('button', { name: /finalizar/i }));
+
+    expect(
+      await screen.findByRole('button', { name: /tentar sincronizar novamente/i }),
+    ).toBeInTheDocument();
+    expect(loadProgress('demo')?.syncStatus).toBe('failed');
+
+    await user.click(
+      screen.getByRole('button', { name: /tentar sincronizar novamente/i }),
+    );
+    await screen.findByText(/respostas sincronizadas/i);
+
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit.mock.calls[0]?.[0].clientSubmissionId).toBe(
+      submit.mock.calls[1]?.[0].clientSubmissionId,
+    );
+    expect(loadProgress('demo')?.syncStatus).toBe('synced');
   });
 });
